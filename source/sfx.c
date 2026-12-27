@@ -1,4 +1,5 @@
 #include <3ds.h>
+#include <3ds/env.h>
 #include <math.h>
 #include <stdbool.h>
 #include <stdint.h>
@@ -52,6 +53,8 @@ static void synthesize_presets(void) {
 }
 
 void sfx_init(void) {
+    /* Avoid libctru's unsafe DSP initialization path without the loader component. */
+    if (!envGetHandle("hb:ndsp")) return;
     if (R_FAILED(ndspInit())) return;
     ndsp_started = true;
     ndspSetOutputMode(NDSP_OUTPUT_STEREO);
@@ -119,9 +122,9 @@ void sfx_play(SfxCue cue) {
 }
 
 void sfx_toggle(void) {
-    enabled = !enabled;
+    if (ready) enabled = !enabled;
 }
 
 bool sfx_enabled(void) {
-    return enabled;
+    return ready && enabled;
 }

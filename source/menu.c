@@ -81,9 +81,12 @@ bool menu_run(C3D_RenderTarget *top, C3D_RenderTarget *bot, C2D_TextBuf buf, int
         char latest[24];
         checked = true;
         draw(top, bot, buf, -1, "Checking version...");
-        if (update_check(latest, sizeof latest)) {
+        UpdateCheckResult result = update_check(latest, sizeof latest);
+        if (result == UPDATE_CHECK_AVAILABLE) {
             snprintf(note, sizeof note, "Your version is obsolete (new: %s)", latest);
             screen = M_OLD;
+        } else if (result == UPDATE_CHECK_FAILED) {
+            snprintf(note, sizeof note, "Update check unavailable.");
         }
     }
     while (aptMainLoop()) {

@@ -9,7 +9,7 @@ A homebrew game: tap the circles on the bottom screen and build a streak. One mi
 | L / R | Previous / next difficulty |
 | START | Pause / resume |
 | SELECT | Quit |
-| X | Toggle sound effects |
+| X | Toggle sound effects (when Homebrew DSP is available) |
 
 ## Building
 Requires devkitPro with `3ds-dev` (libctru, citro2d), plus `bannertool` and `makerom`.
