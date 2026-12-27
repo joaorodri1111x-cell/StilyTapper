@@ -13,8 +13,8 @@
 #define BOT_H 240
 
 #define SAVE_DIR_3DS "sdmc:/3ds"
-#define SAVE_DIR_APP "sdmc:/3ds/circletap"
-#define SAVE_PATH    "sdmc:/3ds/circletap/best.bin"
+#define SAVE_DIR_APP "sdmc:/3ds/StilyTapper"
+#define SAVE_PATH    "sdmc:/3ds/StilyTapper/best.bin"
 
 #define SAVE_MAGIC   0x50415443u /* "CTAP" in little-endian */
 #define SAVE_VERSION 1u

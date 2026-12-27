@@ -1,4 +1,4 @@
-# Circle Tap (3DS)
+# StilyTapper (3DS)
 
 A homebrew game: tap the circles on the bottom screen and build a streak. One miss resets it.
 

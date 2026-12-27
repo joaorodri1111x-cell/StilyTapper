@@ -5,11 +5,11 @@ endif
 TOPDIR ?= $(CURDIR)
 include $(DEVKITARM)/3ds_rules
 
-TARGET   := circletap
+TARGET   := StilyTapper
 BUILD    := build
 SOURCES  := source
 
-APP_TITLE       := Circle Tap
+APP_TITLE       := StilyTapper
 APP_DESCRIPTION := Tap the circles
 APP_AUTHOR      := Rodri
 

@@ -31,9 +31,9 @@
 - Top: streak (large), best, difficulty, "MISS!" for 500 ms, "PAUSED".
 - Bottom: circle and time-left ring.
 
-## Save: sdmc:/3ds/circletap/best.bin
+## Save: sdmc:/3ds/StilyTapper/best.bin
 - 20 bytes, little-endian: magic "CTAP", u32 version = 1, u32 best[3] (Easy, Normal, Hard).
-- Create `sdmc:/3ds` and `sdmc:/3ds/circletap` if absent.
+- Create `sdmc:/3ds` and `sdmc:/3ds/StilyTapper` if absent.
 - Missing file, wrong size, magic or version: all bests = 0.
 - Write only if a best has changed, when a streak ends, on pause, on difficulty change and on exit.
 
@@ -44,3 +44,13 @@
 - Claude: README.md, docs/DESIGN.md, .gitignore
 - Gemini: source/main.c, Makefile
 - Copilot: .github/workflows/build.yml, cia/app.rsf, icon, banner
+
+## v1.1: top-screen dancers (start after the v1 build is green)
+- Shapes only (citro2d); no sprite sheets or romfs.
+- `bool sad`: set on a miss; cleared on the next hit or a difficulty change.
+- State: sad -> SAD; else streak > 0 -> DANCING; else IDLE.
+- Pause freezes `dance_phase_ms`.
+- Tempo steps up at streak 10 and 25; accumulate the phase so the pose does not jump.
+- Text stays on the left, dancers on the right (x 220-390).
+- Code: source/dancers.c and dancers.h (Gemini); main.c only adds the flag and one draw call.
+- Later: extra dancers, sparkles, hit squash.

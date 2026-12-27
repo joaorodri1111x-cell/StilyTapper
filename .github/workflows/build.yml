@@ -24,7 +24,7 @@ jobs:
           git clone --depth 1 --branch 1.2.0 --recurse-submodules \
             https://github.com/diasurgical/bannertool.git /tmp/bannertool
           make -C /tmp/bannertool
-          install -m 0755 /tmp/bannertool/output/bannertool /usr/local/bin/bannertool
+          install -m 0755 /tmp/bannertool/output/linux-x86_64/bannertool /usr/local/bin/bannertool
 
       - name: Build pinned makerom
         run: |
@@ -40,28 +40,28 @@ jobs:
       - name: Build CIA
         run: |
           mkdir -p build-cia
-          bannertool makebanner -i cia/banner.png -o build-cia/banner.bnr
+          bannertool makebanner -i cia/banner.png -a cia/silent.wav -o build-cia/banner.bnr
           bannertool makesmdh \
-            -s "Circle Tap" \
+            -s "StilyTapper" \
             -l "Tap the circles" \
             -p "Rodri" \
             -i cia/icon.png \
             -o build-cia/icon.icn
           makerom -f cia \
-            -o circletap.cia \
-            -elf circletap.elf \
+            -o StilyTapper.cia \
+            -elf StilyTapper.elf \
             -rsf cia/app.rsf \
             -icon build-cia/icon.icn \
             -banner build-cia/banner.bnr \
-            -exefslogo
-          test -s circletap.cia
+            -exefslogo -target t
+          test -s StilyTapper.cia
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: circletap-3ds
+          name: StilyTapper-3ds
           retention-days: 14
           path: |
-            circletap.3dsx
-            circletap.elf
-            circletap.cia
+            StilyTapper.3dsx
+            StilyTapper.elf
+            StilyTapper.cia
