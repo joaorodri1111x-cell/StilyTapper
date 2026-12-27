@@ -63,6 +63,7 @@ $(CIA_BUILD):
 	@mkdir -p $@
 
 $(CIA_BUILD)/banner.bnr: cia/banner.png cia/silent.wav | $(CIA_BUILD)
+	# bannertool embeds the banner artwork in its CGFX 3D scene.
 	$(BANNERTOOL) makebanner -i cia/banner.png -a cia/silent.wav -o $@
 
 $(CIA_BUILD)/icon.icn: cia/icon.png | $(CIA_BUILD)

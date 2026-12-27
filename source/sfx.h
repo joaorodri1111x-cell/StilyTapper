@@ -15,5 +15,6 @@ typedef enum {
 void sfx_init(void);
 void sfx_shutdown(void);
 void sfx_play(SfxCue cue);
+void sfx_music(bool play);
 void sfx_toggle(void);
 bool sfx_enabled(void);

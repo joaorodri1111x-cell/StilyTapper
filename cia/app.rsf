@@ -93,6 +93,7 @@ AccessControlInfo:
     OutputDebugString: 61
   ServiceAccessControl:
     - APT:U
+    - csnd:SND
     - fs:USER
     - gsp::Gpu
     - hid:USER

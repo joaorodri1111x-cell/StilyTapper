@@ -57,7 +57,7 @@ static void draw(C3D_RenderTarget *top, C3D_RenderTarget *bot, C2D_TextBuf buf, 
     rounded_rect(68, 128, 264, 3, 1.5f, color(124, 255, 222, 170));
     text(buf, "Played better with a stylus", 200, 151, 0.65f, white);
     char sound_line[32];
-    snprintf(sound_line, sizeof sound_line, "X: SFX %s", sfx_enabled() ? "ON" : "OFF");
+    snprintf(sound_line, sizeof sound_line, "X: AUDIO %s", sfx_enabled() ? "ON" : "OFF");
     text(buf, sound_line, 200, 177, 0.5f, color(183, 246, 255, 255));
     text(buf, "v" APP_VERSION "   START: quit", 200, 200, 0.5f, color(181, 232, 245, 255));
     C2D_TargetClear(bot, bg);

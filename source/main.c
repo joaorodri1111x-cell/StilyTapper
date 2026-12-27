@@ -205,6 +205,7 @@ int main(void) {
     bool vertical = false;
     int choice = DIFF_NORMAL;
     bool running = menu_run(top, bot, text_buf, &choice, &vertical);
+    if (running) sfx_music(true);
     diff = (Difficulty)choice;
     spawn_circle(&circle, diff, false, 0.0f, 0.0f);
 
@@ -222,7 +223,9 @@ int main(void) {
         if (kDown & KEY_SELECT) { /* back to the menu */
             save_best_if_changed(best, saved_best);
             choice = diff;
+            sfx_music(false);
             if (!menu_run(top, bot, text_buf, &choice, &vertical)) break;
+            sfx_music(true);
             diff = (Difficulty)choice;
             streak = 0; sad = false; paused = false;
             miss_flash_ms = post_hit_delay_ms = 0.0f;
@@ -311,11 +314,6 @@ int main(void) {
             C2D_DrawRectSolid(0, i * 20.0f, 0.05f, 400, 20,
                               C2D_Color32(8 + i, 27 + i * 2, 45 + i * 2, 255));
 
-        if (vertical) { /* hold like a book, touch screen on the right */
-            C2D_ViewTranslate(400.0f, 0.0f);
-            C2D_ViewRotate((float)M_PI / 2.0f);
-        }
-
         char line[64];
         rounded_panel(12, 18, 190, 205, 13.0f, C2D_Color32(44, 177, 205, 225));
         rounded_panel(14, 20, 186, 201, 12.0f, C2D_Color32(4, 37, 57, 238));
@@ -329,10 +327,9 @@ int main(void) {
 
         if (paused) draw_text(text_buf, "PAUSED", 24.0f, 181.0f, 1.0f, clr_pause);
         else if (miss_flash_ms > 0.0f) draw_text(text_buf, "MISS!", 24.0f, 181.0f, 1.0f, clr_miss);
-        draw_text(text_buf, sfx_enabled() ? "X: SFX ON" : "X: SFX OFF",
+        draw_text(text_buf, sfx_enabled() ? "X: AUDIO ON" : "X: AUDIO OFF",
                   24.0f, 208.0f, 0.55f, clr_accent);
 
-        if (vertical) C2D_ViewTranslate(-180.0f, 170.0f);
         dancers_draw(streak, sad);
         C2D_ViewReset();
 

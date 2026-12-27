@@ -4,47 +4,89 @@
 #include <math.h>
 
 #define DANCER_COUNT     3
-#define DANCER_SIZE      34.0f
-#define DANCER_GAP       14.0f
-#define DANCER_GROUND_Y  200.0f
-#define DANCER_START_X   235.0f  /* spans 235..365 */
+#define DANCER_GAP       52.0f
+#define DANCER_START_X   249.0f
+#define DANCER_GROUND_Y  207.0f
 #define DANCE_PERIOD_MS  480.0f
 
-static float dance_phase_ms = 0.0f;
+static float dance_phase_ms;
+
+static void draw_mascot(float cx, float cy, float hop, int face, bool sad) {
+    const u32 outline = C2D_Color32(5, 39, 91, 255);
+    const u32 blue[DANCER_COUNT] = {
+        C2D_Color32(72, 179, 255, 255),
+        C2D_Color32(84, 204, 255, 255),
+        C2D_Color32(88, 158, 255, 255),
+    };
+    const u32 skin = blue[face];
+    const u32 ink = C2D_Color32(12, 39, 83, 255);
+    const u32 white = C2D_Color32(248, 255, 255, 255);
+    const float z = 0.5f;
+
+    C2D_DrawCircleSolid(cx, DANCER_GROUND_Y + 2.0f, z, 17.0f,
+                        C2D_Color32(0, 7, 24, 95));
+    C2D_DrawCircleSolid(cx - 8.0f, cy + 14.0f, z, 4.0f, outline);
+    C2D_DrawCircleSolid(cx + 8.0f, cy + 14.0f, z, 4.0f, outline);
+    C2D_DrawCircleSolid(cx - 17.0f, cy + 1.0f, z, 5.0f, outline);
+    C2D_DrawCircleSolid(cx + 17.0f, cy + 1.0f, z, 5.0f, outline);
+    C2D_DrawCircleSolid(cx - 8.0f, cy + 14.0f, z, 2.5f, skin);
+    C2D_DrawCircleSolid(cx + 8.0f, cy + 14.0f, z, 2.5f, skin);
+    C2D_DrawCircleSolid(cx - 17.0f, cy + 1.0f, z, 3.2f, skin);
+    C2D_DrawCircleSolid(cx + 17.0f, cy + 1.0f, z, 3.2f, skin);
+    C2D_DrawCircleSolid(cx, cy, z, 18.5f, outline);
+    C2D_DrawCircleSolid(cx, cy - 1.0f, z, 16.0f, skin);
+    C2D_DrawCircleSolid(cx - 6.0f, cy - 9.0f, z, 4.0f,
+                        C2D_Color32(205, 244, 255, 190));
+
+    C2D_DrawCircleSolid(cx - 6.0f, cy - 2.0f, z, 3.8f, white);
+    C2D_DrawCircleSolid(cx - 5.0f, cy - 1.0f, z, 1.8f, ink);
+    if (face == 1) {
+        C2D_DrawRectSolid(cx + 3.0f, cy - 2.0f, z, 8.0f, 2.4f, ink);
+    } else {
+        C2D_DrawCircleSolid(cx + 6.0f, cy - 2.0f, z, 3.8f, white);
+        C2D_DrawCircleSolid(cx + 7.0f, cy - 1.0f, z, 1.8f, ink);
+    }
+
+    if (face == 2) {
+        C2D_DrawCircleSolid(cx, cy + 7.0f, z, sad ? 4.5f : 4.0f, ink);
+        if (!sad)
+            C2D_DrawCircleSolid(cx, cy + 5.3f, z, 2.1f, skin);
+    } else if (sad) {
+        C2D_DrawTriangle(cx - 5.0f, cy + 9.0f, ink,
+                         cx + 5.0f, cy + 9.0f, ink,
+                         cx, cy + 4.0f, ink, z);
+    } else {
+        C2D_DrawTriangle(cx - 6.0f, cy + 5.0f, ink,
+                         cx + 6.0f, cy + 5.0f, ink,
+                         cx, cy + 11.0f, ink, z);
+        C2D_DrawRectSolid(cx - 3.0f, cy + 5.0f, z, 6.0f, 1.7f, white);
+    }
+
+    C2D_DrawCircleSolid(cx - 10.0f, cy + 5.0f, z, 2.0f,
+                        C2D_Color32(255, 153, 190, 155));
+    C2D_DrawCircleSolid(cx + 10.0f, cy + 5.0f, z, 2.0f,
+                        C2D_Color32(255, 153, 190, 155));
+}
 
 void dancers_update(float dt_ms, uint32_t streak, bool sad) {
     if (sad || streak == 0u) return;
 
     float tempo = streak >= 25u ? 1.65f : streak >= 10u ? 1.30f : 1.0f;
-    /* Accumulate so tempo steps do not jump; wrap to keep float precision */
     dance_phase_ms = fmodf(dance_phase_ms + dt_ms * tempo, DANCE_PERIOD_MS);
 }
 
 void dancers_draw(uint32_t streak, bool sad) {
-    const u32 dance_colors[DANCER_COUNT] = {
-        C2D_Color32(0x38, 0xE5, 0xB8, 0xFF), /* mint */
-        C2D_Color32(0xFF, 0xD1, 0x66, 0xFF), /* gold */
-        C2D_Color32(0x4C, 0xD4, 0xFF, 0xFF), /* cyan */
-    };
-    const u32 idle_color = C2D_Color32(0x8D, 0xA2, 0xB5, 0xFF);
-    const u32 sad_color  = C2D_Color32(0x55, 0x63, 0x73, 0xFF);
-
     for (int i = 0; i < DANCER_COUNT; i++) {
-        float x = DANCER_START_X + i * (DANCER_SIZE + DANCER_GAP);
-        float h = DANCER_SIZE;
+        float cx = DANCER_START_X + i * DANCER_GAP;
         float hop = 0.0f;
-        u32 color = idle_color;
 
-        if (sad) {
-            h = DANCER_SIZE * 0.45f;
-            color = sad_color;
-        } else if (streak > 0u) {
-            float angle = (dance_phase_ms + i * 210.0f) / DANCE_PERIOD_MS * 2.0f * (float)M_PI;
+        if (!sad && streak > 0u) {
+            float angle = (dance_phase_ms + i * 210.0f) /
+                          DANCE_PERIOD_MS * 2.0f * (float)M_PI;
             float wave = sinf(angle);
             if (wave > 0.0f) hop = wave * 24.0f;
-            color = dance_colors[i];
         }
 
-        C2D_DrawRectSolid(x, DANCER_GROUND_Y - h - hop, 0.5f, DANCER_SIZE, h, color);
+        draw_mascot(cx, DANCER_GROUND_Y - 17.0f - hop, hop, i, sad);
     }
 }
