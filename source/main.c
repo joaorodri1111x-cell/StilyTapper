@@ -9,6 +9,8 @@
 #include <string.h>
 #include <sys/stat.h>
 
+#include "dancers.h"
+
 #define BOT_W 320
 #define BOT_H 240
 
@@ -172,6 +174,7 @@ int main(void) {
     load_best(best, saved_best);
 
     bool paused = false;
+    bool sad = false;
     float miss_flash_ms = 0.0f;
     float post_hit_delay_ms = 0.0f;
 
@@ -205,6 +208,7 @@ int main(void) {
                 ? (Difficulty)((diff + 1) % DIFF_COUNT)
                 : (Difficulty)((diff + DIFF_COUNT - 1) % DIFF_COUNT);
             streak = 0;
+            sad = false;
             miss_flash_ms = 0.0f;
             post_hit_delay_ms = 0.0f;
             spawn_circle(&circle, diff, true, circle.x, circle.y);
@@ -236,6 +240,7 @@ int main(void) {
 
                     if (dx * dx + dy * dy <= hit_r * hit_r) {
                         streak++;
+                        sad = false;
                         if (streak > best[diff]) best[diff] = streak;
                         circle.active = false;
                         post_hit_delay_ms = DIFF_SPECS[diff].post_hit_delay_ms;
@@ -250,10 +255,13 @@ int main(void) {
                 if (missed) {
                     save_best_if_changed(best, saved_best);
                     streak = 0;
+                    sad = true;
                     miss_flash_ms = MISS_FLASH_MS;
                     spawn_circle(&circle, diff, true, circle.x, circle.y);
                 }
             }
+
+            dancers_update(dt_ms, streak, sad);
         }
 
         C2D_TextBufClear(text_buf);
@@ -272,6 +280,8 @@ int main(void) {
 
         if (paused) draw_text(text_buf, "PAUSED", 24.0f, 190.0f, 1.2f, clr_pause);
         else if (miss_flash_ms > 0.0f) draw_text(text_buf, "MISS!", 24.0f, 190.0f, 1.2f, clr_miss);
+
+        dancers_draw(streak, sad);
 
         C2D_TargetClear(bot, clr_bg_bot);
         C2D_SceneBegin(bot);
