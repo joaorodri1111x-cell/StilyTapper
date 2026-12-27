@@ -1,0 +1,10 @@
+BasicInfo:
+  Title: "Circle Tap"
+  ProductCode: "CTR-P-CTAP"
+  CompanyCode: "00"
+  ContentType: Application
+  Logo: Nintendo
+
+TitleInfo:
+  UniqueId: 0xC0A1
+  Category: Application

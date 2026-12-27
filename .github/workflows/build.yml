@@ -1,0 +1,67 @@
+name: Build 3DS
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: devkitpro/devkitarm:latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install native build tools
+        run: |
+          apt-get update
+          apt-get install -y build-essential git zip
+
+      - name: Build pinned bannertool
+        run: |
+          git clone --depth 1 --branch 1.2.0 --recurse-submodules \
+            https://github.com/diasurgical/bannertool.git /tmp/bannertool
+          make -C /tmp/bannertool
+          install -m 0755 /tmp/bannertool/output/bannertool /usr/local/bin/bannertool
+
+      - name: Build pinned makerom
+        run: |
+          git clone --depth 1 --branch makerom-v0.19.0 \
+            https://github.com/3DSGuy/Project_CTR.git /tmp/project-ctr
+          make -C /tmp/project-ctr/makerom deps
+          make -C /tmp/project-ctr/makerom
+          install -m 0755 /tmp/project-ctr/makerom/bin/makerom /usr/local/bin/makerom
+
+      - name: Build 3DSX
+        run: make
+
+      - name: Build CIA
+        run: |
+          mkdir -p build-cia
+          bannertool makebanner -i cia/banner.png -o build-cia/banner.bnr
+          bannertool makesmdh \
+            -s "Circle Tap" \
+            -l "Tap the circles" \
+            -p "Rodri" \
+            -i cia/icon.png \
+            -o build-cia/icon.icn
+          makerom -f cia \
+            -o circletap.cia \
+            -elf circletap.elf \
+            -rsf cia/app.rsf \
+            -icon build-cia/icon.icn \
+            -banner build-cia/banner.bnr \
+            -exefslogo
+          test -s circletap.cia
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: circletap-3ds
+          retention-days: 14
+          path: |
+            circletap.3dsx
+            circletap.elf
+            circletap.cia
