@@ -10,6 +10,7 @@
 #include <sys/stat.h>
 
 #include "dancers.h"
+#include "menu.h"
 
 #define BOT_W 320
 #define BOT_H 240
@@ -190,9 +191,16 @@ int main(void) {
     u32 clr_miss   = C2D_Color32(0xFF, 0x4D, 0x6D, 0xFF);
     u32 clr_pause  = C2D_Color32(0xFF, 0xBE, 0x0B, 0xFF);
 
+    romfsInit();
+    bool vertical = false;
+    int choice = DIFF_NORMAL;
+    bool running = menu_run(top, bot, text_buf, &choice, &vertical);
+    diff = (Difficulty)choice;
+    spawn_circle(&circle, diff, false, 0.0f, 0.0f);
+
     double last_ms = now_ms();
 
-    while (aptMainLoop()) {
+    while (running && aptMainLoop()) {
         double cur_ms = now_ms();
         float dt_ms = (float)(cur_ms - last_ms);
         last_ms = cur_ms;
@@ -201,7 +209,17 @@ int main(void) {
         hidScanInput();
         u32 kDown = hidKeysDown();
 
-        if (kDown & KEY_SELECT) break;
+        if (kDown & KEY_SELECT) { /* back to the menu */
+            save_best_if_changed(best, saved_best);
+            choice = diff;
+            if (!menu_run(top, bot, text_buf, &choice, &vertical)) break;
+            diff = (Difficulty)choice;
+            streak = 0; sad = false; paused = false;
+            miss_flash_ms = post_hit_delay_ms = 0.0f;
+            spawn_circle(&circle, diff, false, 0.0f, 0.0f);
+            last_ms = now_ms();
+            continue;
+        }
 
         if (kDown & (KEY_L | KEY_R)) {
             diff = (kDown & KEY_R)
@@ -270,6 +288,11 @@ int main(void) {
         C2D_TargetClear(top, clr_bg_top);
         C2D_SceneBegin(top);
 
+        if (vertical) { /* hold like a book, touch screen on the right */
+            C2D_ViewTranslate(400.0f, 0.0f);
+            C2D_ViewRotate((float)M_PI / 2.0f);
+        }
+
         char line[64];
         snprintf(line, sizeof(line), "STREAK: %" PRIu32, streak);
         draw_text(text_buf, line, 24.0f, 36.0f, 1.8f, clr_accent);
@@ -281,7 +304,9 @@ int main(void) {
         if (paused) draw_text(text_buf, "PAUSED", 24.0f, 190.0f, 1.2f, clr_pause);
         else if (miss_flash_ms > 0.0f) draw_text(text_buf, "MISS!", 24.0f, 190.0f, 1.2f, clr_miss);
 
+        if (vertical) C2D_ViewTranslate(-180.0f, 170.0f);
         dancers_draw(streak, sad);
+        C2D_ViewReset();
 
         C2D_TargetClear(bot, clr_bg_bot);
         C2D_SceneBegin(bot);
@@ -303,6 +328,7 @@ int main(void) {
     C2D_TextBufDelete(text_buf);
     C2D_Fini();
     C3D_Fini();
+    romfsExit();
     gfxExit();
     return 0;
 }

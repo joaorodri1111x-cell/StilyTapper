@@ -8,6 +8,8 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     container:
       image: devkitpro/devkitarm:latest
 
@@ -35,7 +37,11 @@ jobs:
           install -m 0755 /tmp/project-ctr/makerom/bin/makerom /usr/local/bin/makerom
 
       - name: Build 3DSX
-        run: make
+        run: |
+          dkp-pacman -Sy --noconfirm 3ds-curl 3ds-mbedtls 3ds-zlib
+          mkdir -p romfs
+          curl -fsSL https://curl.se/ca/cacert.pem -o romfs/cacert.pem
+          make
 
       - name: Build CIA
         run: |
@@ -53,7 +59,9 @@ jobs:
             -rsf cia/app.rsf \
             -icon build-cia/icon.icn \
             -banner build-cia/banner.bnr \
-            -exefslogo -target t
+            -exefslogo -target t \
+            -major $(cut -d. -f1 VERSION) -minor $(cut -d. -f2 VERSION) -micro $(cut -d. -f3 VERSION)
+          cp VERSION version.txt
           test -s StilyTapper.cia
 
       - name: Upload build artifacts
@@ -65,3 +73,17 @@ jobs:
             StilyTapper.3dsx
             StilyTapper.elf
             StilyTapper.cia
+
+      - name: Read version
+        id: ver
+        run: echo "v=$(cat VERSION)" >> "$GITHUB_OUTPUT"
+
+      - name: Publish release
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.ver.outputs.v }}
+          files: |
+            StilyTapper.cia
+            StilyTapper.3dsx
+            version.txt

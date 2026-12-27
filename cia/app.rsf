@@ -99,6 +99,15 @@ AccessControlInfo:
     - ndm:u
     - cfg:u
     - ptm:u
+    - soc:U
+    - ac:u
+    - am:net
+    - am:u
+    - ssl:C
+    - ps:ps
+
+RomFs:
+  RootPath: romfs
 
 SystemControlInfo:
   SaveDataSize: 0K

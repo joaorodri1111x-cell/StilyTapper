@@ -8,6 +8,7 @@ include $(DEVKITARM)/3ds_rules
 TARGET   := StilyTapper
 BUILD    := build
 SOURCES  := source
+ROMFS    := romfs
 
 APP_TITLE       := StilyTapper
 APP_DESCRIPTION := Tap the circles
@@ -16,12 +17,13 @@ APP_AUTHOR      := Rodri
 ARCH     := -march=armv6k -mtune=mpcore -mfloat-abi=hard -mtp=soft
 
 CFLAGS   := -g -Wall -O2 -mword-relocations -ffunction-sections \
-            $(ARCH) $(INCLUDE) -D__3DS__
+            $(ARCH) $(INCLUDE) -D__3DS__ \
+            -DAPP_VERSION=\"$(shell cat $(TOPDIR)/VERSION)\"
 ASFLAGS  := -g $(ARCH)
 LDFLAGS   = -specs=3dsx.specs -g $(ARCH) -Wl,-Map,$(notdir $*.map)
 
-LIBS     := -lcitro2d -lcitro3d -lctru -lm
-LIBDIRS  := $(CTRULIB)
+LIBS     := -lcurl -lmbedtls -lmbedx509 -lmbedcrypto -lz -lcitro2d -lcitro3d -lctru -lm
+LIBDIRS  := $(PORTLIBS) $(CTRULIB)
 
 ifneq ($(BUILD),$(notdir $(CURDIR)))
 
@@ -36,6 +38,7 @@ export LD       := $(CC)
 export OFILES   := $(CFILES:.c=.o)
 export INCLUDE  := $(foreach dir,$(LIBDIRS),-I$(dir)/include) -I$(CURDIR)/$(BUILD)
 export LIBPATHS := $(foreach dir,$(LIBDIRS),-L$(dir)/lib)
+export _3DSXFLAGS += --romfs=$(CURDIR)/$(ROMFS)
 export APP_ICON := $(CTRULIB)/default_icon.png
 export _3DSXFLAGS += --smdh=$(CURDIR)/$(TARGET).smdh
 
