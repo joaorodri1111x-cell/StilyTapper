@@ -9,10 +9,12 @@ A homebrew game: tap the circles on the bottom screen and build a streak. One mi
 | L / R | Previous / next difficulty |
 | START | Pause / resume |
 | SELECT | Quit |
+| X | Toggle sound effects |
 
 ## Building
-Requires devkitPro with `3ds-dev` (libctru, citro2d). Run `make`.
-The `.cia` is built from the `.elf` with `makerom`, using `bannertool` for the icon and banner.
+Requires devkitPro with `3ds-dev` (libctru, citro2d), plus `bannertool` and `makerom`.
+Run `mkdir -p romfs && curl -fsSL https://curl.se/ca/cacert.pem -o romfs/cacert.pem && make`
+to build the `.3dsx`, then `make cia` to package the `.cia`.
 
 ## Testing
 Test in the Azahar emulator first, then on hardware (`.3dsx` via Homebrew Launcher, `.cia` via FBI).

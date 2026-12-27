@@ -50,22 +50,7 @@ jobs:
 
       - name: Build CIA
         run: |
-          mkdir -p build-cia
-          bannertool makebanner -i cia/banner.png -a cia/silent.wav -o build-cia/banner.bnr
-          bannertool makesmdh \
-            -s "StilyTapper" \
-            -l "Tap the circles" \
-            -p "Rodri" \
-            -i cia/icon.png \
-            -o build-cia/icon.icn
-          makerom -f cia \
-            -o StilyTapper.cia \
-            -elf StilyTapper.elf \
-            -rsf cia/app.rsf \
-            -icon build-cia/icon.icn \
-            -banner build-cia/banner.bnr \
-            -exefslogo -target t \
-            -major $(cut -d. -f1 VERSION) -minor $(cut -d. -f2 VERSION) -micro $(cut -d. -f3 VERSION)
+          make cia
           cp VERSION version.txt
           test -s StilyTapper.cia
 

@@ -13,6 +13,9 @@ ROMFS    := romfs
 APP_TITLE       := StilyTapper
 APP_DESCRIPTION := Tap the circles
 APP_AUTHOR      := Rodri
+BANNERTOOL      ?= bannertool
+MAKEROM         ?= makerom
+CIA_BUILD       := build-cia
 
 ARCH     := -march=armv6k -mtune=mpcore -mfloat-abi=hard -mtp=soft
 
@@ -39,20 +42,39 @@ export OFILES   := $(CFILES:.c=.o)
 export INCLUDE  := $(foreach dir,$(LIBDIRS),-I$(dir)/include) -I$(CURDIR)/$(BUILD)
 export LIBPATHS := $(foreach dir,$(LIBDIRS),-L$(dir)/lib)
 export _3DSXFLAGS += --romfs=$(CURDIR)/$(ROMFS)
-export APP_ICON := $(CTRULIB)/default_icon.png
+export APP_ICON := $(CURDIR)/cia/icon.png
 export _3DSXFLAGS += --smdh=$(CURDIR)/$(TARGET).smdh
 
-.PHONY: all clean
+.PHONY: all cia clean
 
 all: $(BUILD)
 	@$(MAKE) --no-print-directory -C $(BUILD) -f $(CURDIR)/Makefile
+
+cia: $(TARGET).cia
 
 $(BUILD):
 	@mkdir -p $@
 
 clean:
 	@echo clean ...
-	@rm -rf $(BUILD) $(TARGET).3dsx $(TARGET).elf $(TARGET).smdh
+	@rm -rf $(BUILD) $(CIA_BUILD) $(TARGET).3dsx $(TARGET).elf $(TARGET).smdh $(TARGET).cia
+
+$(CIA_BUILD):
+	@mkdir -p $@
+
+$(CIA_BUILD)/banner.bnr: cia/banner.png cia/silent.wav | $(CIA_BUILD)
+	$(BANNERTOOL) makebanner -i cia/banner.png -a cia/silent.wav -o $@
+
+$(CIA_BUILD)/icon.icn: cia/icon.png | $(CIA_BUILD)
+	$(BANNERTOOL) makesmdh -s "$(APP_TITLE)" -l "$(APP_DESCRIPTION)" \
+		-p "$(APP_AUTHOR)" -i cia/icon.png -o $@
+
+$(TARGET).cia: all $(CIA_BUILD)/banner.bnr $(CIA_BUILD)/icon.icn cia/app.rsf VERSION
+	$(MAKEROM) -f cia -o $@ -elf $(TARGET).elf -rsf cia/app.rsf \
+		-icon $(CIA_BUILD)/icon.icn -banner $(CIA_BUILD)/banner.bnr \
+		-exefslogo -target t \
+		-major $$(cut -d. -f1 VERSION) -minor $$(cut -d. -f2 VERSION) \
+		-micro $$(cut -d. -f3 VERSION)
 
 else
 

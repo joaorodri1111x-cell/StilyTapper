@@ -11,6 +11,7 @@
 
 #include "dancers.h"
 #include "menu.h"
+#include "sfx.h"
 
 #define BOT_W 320
 #define BOT_H 240
@@ -156,11 +157,21 @@ static void draw_text(C2D_TextBuf buf, const char *s, float x, float y, float sc
     C2D_DrawText(&txt, C2D_WithColor, x, y, 0.5f, scale, scale, color);
 }
 
+static void rounded_panel(float x, float y, float w, float h, float radius, u32 col) {
+    C2D_DrawRectSolid(x + radius, y, 0.4f, w - radius * 2.0f, h, col);
+    C2D_DrawRectSolid(x, y + radius, 0.4f, w, h - radius * 2.0f, col);
+    C2D_DrawCircleSolid(x + radius, y + radius, 0.4f, radius, col);
+    C2D_DrawCircleSolid(x + w - radius, y + radius, 0.4f, radius, col);
+    C2D_DrawCircleSolid(x + radius, y + h - radius, 0.4f, radius, col);
+    C2D_DrawCircleSolid(x + w - radius, y + h - radius, 0.4f, radius, col);
+}
+
 int main(void) {
     gfxInitDefault();
     C3D_Init(C3D_DEFAULT_CMDBUF_SIZE);
     C2D_Init(C2D_DEFAULT_MAX_OBJECTS);
     C2D_Prepare();
+    sfx_init();
 
     srand((unsigned int)svcGetSystemTick());
 
@@ -182,11 +193,10 @@ int main(void) {
     CircleState circle = {0};
     spawn_circle(&circle, diff, false, 0.0f, 0.0f);
 
-    u32 clr_bg_top = C2D_Color32(0x10, 0x18, 0x28, 0xFF);
-    u32 clr_bg_bot = C2D_Color32(0x14, 0x22, 0x36, 0xFF);
+    u32 clr_bg_top = C2D_Color32(0x08, 0x1B, 0x2D, 0xFF);
+    u32 clr_bg_bot = C2D_Color32(0x08, 0x21, 0x34, 0xFF);
     u32 clr_white  = C2D_Color32(0xF4, 0xF8, 0xFF, 0xFF);
     u32 clr_accent = C2D_Color32(0x4C, 0xD4, 0xFF, 0xFF);
-    u32 clr_circle = C2D_Color32(0x38, 0xE5, 0xB8, 0xFF);
     u32 clr_ring   = C2D_Color32(0xFF, 0xD1, 0x66, 0xFF);
     u32 clr_miss   = C2D_Color32(0xFF, 0x4D, 0x6D, 0xFF);
     u32 clr_pause  = C2D_Color32(0xFF, 0xBE, 0x0B, 0xFF);
@@ -222,6 +232,7 @@ int main(void) {
         }
 
         if (kDown & (KEY_L | KEY_R)) {
+            sfx_play(SFX_UI);
             diff = (kDown & KEY_R)
                 ? (Difficulty)((diff + 1) % DIFF_COUNT)
                 : (Difficulty)((diff + DIFF_COUNT - 1) % DIFF_COUNT);
@@ -235,7 +246,12 @@ int main(void) {
 
         if (kDown & KEY_START) {
             paused = !paused;
+            sfx_play(SFX_UI);
             if (paused) save_best_if_changed(best, saved_best);
+        }
+        if (kDown & KEY_X) {
+            sfx_toggle();
+            sfx_play(SFX_UI);
         }
 
         if (!paused) {
@@ -258,6 +274,9 @@ int main(void) {
 
                     if (dx * dx + dy * dy <= hit_r * hit_r) {
                         streak++;
+                        sfx_play(SFX_HIT);
+                        if (streak == 5 || streak == 10 || streak == 25)
+                            sfx_play(SFX_MILESTONE);
                         sad = false;
                         if (streak > best[diff]) best[diff] = streak;
                         circle.active = false;
@@ -271,6 +290,7 @@ int main(void) {
                 }
 
                 if (missed) {
+                    sfx_play(SFX_MISS);
                     save_best_if_changed(best, saved_best);
                     streak = 0;
                     sad = true;
@@ -287,6 +307,9 @@ int main(void) {
 
         C2D_TargetClear(top, clr_bg_top);
         C2D_SceneBegin(top);
+        for (int i = 0; i < 12; i++)
+            C2D_DrawRectSolid(0, i * 20.0f, 0.05f, 400, 20,
+                              C2D_Color32(8 + i, 27 + i * 2, 45 + i * 2, 255));
 
         if (vertical) { /* hold like a book, touch screen on the right */
             C2D_ViewTranslate(400.0f, 0.0f);
@@ -294,6 +317,9 @@ int main(void) {
         }
 
         char line[64];
+        rounded_panel(12, 18, 190, 205, 13.0f, C2D_Color32(44, 177, 205, 225));
+        rounded_panel(14, 20, 186, 201, 12.0f, C2D_Color32(4, 37, 57, 238));
+        rounded_panel(17, 23, 180, 5, 2.5f, C2D_Color32(171, 250, 255, 115));
         snprintf(line, sizeof(line), "STREAK: %" PRIu32, streak);
         draw_text(text_buf, line, 24.0f, 36.0f, 1.8f, clr_accent);
         snprintf(line, sizeof(line), "BEST (%s): %" PRIu32, DIFF_SPECS[diff].name, best[diff]);
@@ -301,8 +327,10 @@ int main(void) {
         snprintf(line, sizeof(line), "DIFF: %s  (L/R)", DIFF_SPECS[diff].name);
         draw_text(text_buf, line, 24.0f, 152.0f, 0.8f, clr_white);
 
-        if (paused) draw_text(text_buf, "PAUSED", 24.0f, 190.0f, 1.2f, clr_pause);
-        else if (miss_flash_ms > 0.0f) draw_text(text_buf, "MISS!", 24.0f, 190.0f, 1.2f, clr_miss);
+        if (paused) draw_text(text_buf, "PAUSED", 24.0f, 181.0f, 1.0f, clr_pause);
+        else if (miss_flash_ms > 0.0f) draw_text(text_buf, "MISS!", 24.0f, 181.0f, 1.0f, clr_miss);
+        draw_text(text_buf, sfx_enabled() ? "X: SFX ON" : "X: SFX OFF",
+                  24.0f, 208.0f, 0.55f, clr_accent);
 
         if (vertical) C2D_ViewTranslate(-180.0f, 170.0f);
         dancers_draw(streak, sad);
@@ -310,13 +338,23 @@ int main(void) {
 
         C2D_TargetClear(bot, clr_bg_bot);
         C2D_SceneBegin(bot);
+        for (int i = 0; i < 12; i++)
+            C2D_DrawRectSolid(0, i * 20.0f, 0.05f, 320, 20,
+                              C2D_Color32(8 + i, 33 + i * 2, 52 + i * 2, 255));
 
         if (circle.active) {
             float r = DIFF_SPECS[diff].radius;
             float frac = 1.0f - circle.age_ms / DIFF_SPECS[diff].lifetime_ms;
             if (frac < 0.0f) frac = 0.0f;
+            C2D_DrawCircleSolid(circle.x, circle.y + 2.0f, 0.5f, r + 10.0f,
+                                C2D_Color32(0, 7, 18, 100));
             draw_ring_outline(circle.x, circle.y, r + frac * 8.0f, 3.0f, clr_ring);
-            C2D_DrawCircleSolid(circle.x, circle.y, 0.5f, r, clr_circle);
+            C2D_DrawCircleSolid(circle.x, circle.y, 0.5f, r + 1.0f,
+                                C2D_Color32(13, 118, 120, 255));
+            C2D_DrawCircleSolid(circle.x, circle.y, 0.5f, r - 1.0f,
+                                C2D_Color32(50, 233, 190, 255));
+            C2D_DrawCircleSolid(circle.x - r * 0.28f, circle.y - r * 0.34f, 0.5f,
+                                r * 0.24f, C2D_Color32(222, 255, 241, 150));
         }
 
         C3D_FrameEnd(0);
@@ -326,6 +364,7 @@ int main(void) {
     save_best_if_changed(best, saved_best);
 
     C2D_TextBufDelete(text_buf);
+    sfx_shutdown();
     C2D_Fini();
     C3D_Fini();
     romfsExit();
