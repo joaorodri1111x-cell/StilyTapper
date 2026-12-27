@@ -38,7 +38,12 @@ jobs:
 
       - name: Build 3DSX
         run: |
-          dkp-pacman -Sy --noconfirm 3ds-curl 3ds-mbedtls 3ds-zlib
+          for library in libcurl.a libmbedtls.a libmbedx509.a libmbedcrypto.a libz.a; do
+            test -f "$DEVKITPRO/portlibs/3ds/lib/$library" || {
+              echo "Required devkitPro portlib is missing: $library"
+              exit 1
+            }
+          done
           mkdir -p romfs
           curl -fsSL https://curl.se/ca/cacert.pem -o romfs/cacert.pem
           make
